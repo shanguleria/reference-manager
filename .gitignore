@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Personal library — not tracked in the template.
+# Once you start building your own library, you can either:
+#   - Keep this line (library stays private, local-only)
+#   - Remove this line (library is backed up to your own private repo)
+references.yaml
+
+# Generated PDF output
+*.pdf
+
+# macOS
+.DS_Store

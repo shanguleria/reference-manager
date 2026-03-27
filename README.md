@@ -1,0 +1,88 @@
+# Personal Reference Manager
+
+A lightweight, local reference manager for building and exporting a searchable library of medical literature. Papers are stored as plain text (YAML), and the library exports to a clean, categorized PDF with clickable links.
+
+Built for pulmonary and critical care, but easily adapted to any specialty by editing the categories in `reference_engine.py`.
+
+---
+
+## What it does
+
+- **Add papers** by DOI, PMID, or URL — metadata fetched automatically from CrossRef and PubMed
+- **Batch import** from a text file of DOIs/PMIDs
+- **Search and filter** by keyword, category, tag, or year
+- **Export to PDF** — title page, clickable table of contents, papers grouped by category
+
+---
+
+## Getting started
+
+### 1. Use this template
+
+Click **"Use this template"** at the top of this page to create your own copy of this repository.
+
+### 2. Clone your repo
+
+```bash
+git clone https://github.com/YOUR-USERNAME/YOUR-REPO-NAME.git
+cd YOUR-REPO-NAME
+```
+
+### 3. Create the Python environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # macOS / Linux
+# .venv\Scripts\activate         # Windows
+pip install -r requirements.txt
+```
+
+### 4. Set up your library
+
+```bash
+cp references.example.yaml references.yaml
+```
+
+### 5. Add your first paper
+
+**macOS:** Double-click `Add Reference.command` in Finder.
+
+**Or from Terminal:**
+```bash
+source .venv/bin/activate
+python add_reference.py
+```
+
+---
+
+## Daily use
+
+See **[INSTRUCTIONS.md](INSTRUCTIONS.md)** for the full guide, including how to search, filter, and export to PDF.
+
+---
+
+## File overview
+
+| File | Purpose |
+|---|---|
+| `Add Reference.command` | Double-click launcher (macOS) |
+| `add_reference.py` | Interactive wizard — add papers and update PDF |
+| `reference_engine.py` | Underlying fetch/save engine (DOI, PMID, deduplication) |
+| `search_references.py` | Search and filter your library from the terminal |
+| `export_pdf.py` | Generate the PDF |
+| `references.example.yaml` | Starter template — copy to `references.yaml` |
+| `INSTRUCTIONS.md` | Full day-to-day usage guide |
+
+---
+
+## Platform notes
+
+- **macOS** — fully supported, including the double-click launcher
+- **Windows** — supported; the `.command` file won't work, use Terminal instead
+- **Linux** — supported; install `msttcorefonts` or `fonts-liberation` for best PDF output
+
+---
+
+## Adapting to your specialty
+
+The category keywords that drive auto-categorization live in `reference_engine.py` under `CATEGORY_KEYWORDS`. The PDF groupings are defined in `export_pdf.py` under `SUPERCATEGORIES`. Edit both to match your field.

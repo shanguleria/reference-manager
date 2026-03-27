@@ -1,0 +1,36 @@
+# Example references.yaml
+#
+# This file shows the structure for your reference library.
+# Rename or copy this to references.yaml to get started.
+#
+# Fields:
+#   title    — full paper title (fetched automatically)
+#   authors  — first author + "et al." (fetched automatically)
+#   journal  — journal name (fetched automatically)
+#   year     — publication year (fetched automatically)
+#   doi      — DOI (fetched automatically when available)
+#   pmid     — PubMed ID (fetched automatically when available)
+#   category — assigned automatically; edit if wrong
+#   summary  — your one-liner notes (fill in manually)
+#   tags     — your own labels, e.g. [landmark, review, guidelines]
+
+papers:
+  - title: "Low Tidal Volume Ventilation in ARDS"
+    authors: "Brower et al."
+    journal: "New England Journal of Medicine"
+    year: 2000
+    doi: "10.1056/NEJM200005043421801"
+    pmid: null
+    category: "ARDS"
+    summary: "Landmark ARDSNet trial showing mortality benefit of 6 mL/kg tidal volume vs 12 mL/kg."
+    tags: [landmark, ards, mechanical-ventilation]
+
+  - title: "Early Goal-Directed Therapy in Severe Sepsis and Septic Shock"
+    authors: "Rivers et al."
+    journal: "New England Journal of Medicine"
+    year: 2001
+    doi: "10.1056/NEJMoa010307"
+    pmid: null
+    category: "Sepsis"
+    summary: "Original EGDT trial; later challenged by ARISE, ProCESS, and ProMISe."
+    tags: [landmark, sepsis, resuscitation]
