@@ -211,6 +211,8 @@ def export_pdf(papers: list[dict], output_path: Path, title: str = "Pulmonary & 
         # Supercategory divider page
         pdf.add_page()
         pdf.set_link(super_links[super_name], y=0, page=pdf.page_no())
+        # Outline bookmark (shows in Preview's Table of Contents sidebar)
+        pdf.start_section(super_name, level=0)
         pdf.ln(80)
         pdf.set_font(F, "B", 30)
         pdf.set_text_color(30, 80, 140)
@@ -225,6 +227,8 @@ def export_pdf(papers: list[dict], output_path: Path, title: str = "Pulmonary & 
 
             pdf.add_page()
             pdf.set_link(cat_links[cat], y=0, page=pdf.page_no())
+            # Nested outline bookmark under its supercategory
+            pdf.start_section(cat, level=1)
             pdf.set_font(F, "B", 18)
             pdf.set_text_color(30, 80, 140)
             pdf.cell(0, 12, cat)
