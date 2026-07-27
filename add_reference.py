@@ -3,15 +3,17 @@
 Interactive wizard for adding papers to the PCCM reference library.
 Fetches metadata automatically, then regenerates the PDF when done.
 
-Usage:
-    python add_reference.py
+Usage (run from the project root, through the project's own .venv):
+    .venv/bin/python add_reference.py
+
+Or just double-click "Add Reference.command" in Finder, which does the same thing.
 """
 
 import re
 import sys
 from pathlib import Path
 
-# Pull logic from add_paper.py (the underlying fetch/save engine)
+# Pull logic from reference_engine.py (the underlying fetch/save engine)
 sys.path.insert(0, str(Path(__file__).parent))
 from reference_engine import add_paper
 from export_pdf import load_papers, export_pdf, DEFAULT_OUTPUT

@@ -2,10 +2,10 @@
 """
 Add a paper to references.yaml by DOI or PMID.
 
-Usage:
-    python add_paper.py 10.1056/NEJMoa1903297        # by DOI
-    python add_paper.py 31577153                       # by PMID
-    python add_paper.py --batch dois.txt               # one DOI/PMID per line
+Usage (run from the project root, through the project's own .venv):
+    .venv/bin/python reference_engine.py 10.1056/NEJMoa1903297  # by DOI
+    .venv/bin/python reference_engine.py 31577153               # by PMID
+    .venv/bin/python reference_engine.py --batch dois.txt       # one DOI/PMID per line
 """
 
 import argparse

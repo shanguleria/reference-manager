@@ -2,11 +2,11 @@
 """
 Export references.yaml to a formatted PDF.
 
-Usage:
-    python export_pdf.py                        # export all papers
-    python export_pdf.py --category ARDS        # export one category
-    python export_pdf.py --tag landmark         # export by tag
-    python export_pdf.py -o my_list.pdf         # custom output filename
+Usage (run from the project root, through the project's own .venv):
+    .venv/bin/python export_pdf.py                     # export all papers
+    .venv/bin/python export_pdf.py --category ARDS     # export one category
+    .venv/bin/python export_pdf.py --tag landmark      # export by tag
+    .venv/bin/python export_pdf.py -o my_list.pdf      # custom output filename
 """
 
 import argparse

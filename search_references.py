@@ -2,17 +2,17 @@
 """
 Search and filter your PCCM reference library.
 
-Usage:
-    python search_references.py                          # list all papers
-    python search_references.py ARDS                     # search by keyword (title, summary, tags)
-    python search_references.py --category "Sepsis"      # filter by category
-    python search_references.py --tag landmark            # filter by tag
-    python search_references.py --year 2023               # filter by year
-    python search_references.py --year 2020-2024          # filter by year range
-    python search_references.py ARDS --tag landmark       # combine filters
-    python search_references.py --categories              # list all categories
-    python search_references.py --tags                    # list all tags
-    python search_references.py --stats                   # show library statistics
+Usage (run from the project root, through the project's own .venv):
+    .venv/bin/python search_references.py                     # list all papers
+    .venv/bin/python search_references.py ARDS                # search by keyword (title, summary, tags)
+    .venv/bin/python search_references.py --category "Sepsis" # filter by category
+    .venv/bin/python search_references.py --tag landmark      # filter by tag
+    .venv/bin/python search_references.py --year 2023         # filter by year
+    .venv/bin/python search_references.py --year 2020-2024    # filter by year range
+    .venv/bin/python search_references.py ARDS --tag landmark # combine filters
+    .venv/bin/python search_references.py --categories        # list all categories
+    .venv/bin/python search_references.py --tags              # list all tags
+    .venv/bin/python search_references.py --stats             # show library statistics
 """
 
 import argparse
@@ -136,10 +136,10 @@ def main():
         description="Search your PCCM reference library",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="Examples:\n"
-               "  python search_references.py proning\n"
-               "  python search_references.py --category ARDS --tag landmark\n"
-               "  python search_references.py --year 2020-2024\n"
-               "  python search_references.py --stats\n",
+               "  .venv/bin/python search_references.py proning\n"
+               "  .venv/bin/python search_references.py --category ARDS --tag landmark\n"
+               "  .venv/bin/python search_references.py --year 2020-2024\n"
+               "  .venv/bin/python search_references.py --stats\n",
     )
     parser.add_argument("keyword", nargs="?", help="Search keyword (matches title, summary, tags, authors)")
     parser.add_argument("--category", "-c", help="Filter by category (partial match)")

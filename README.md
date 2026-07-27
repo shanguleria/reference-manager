@@ -30,12 +30,15 @@ cd YOUR-REPO-NAME
 
 ### 3. Create the Python environment
 
+Each copy of this project gets its own `.venv`, and every script runs through it.
+
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate        # macOS / Linux
-# .venv\Scripts\activate         # Windows
-pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements.txt          # macOS / Linux
+# .venv\Scripts\python -m pip install -r requirements.txt    # Windows
 ```
+
+On macOS you can skip this step entirely — `Add Reference.command` creates `.venv` and installs the requirements on first run.
 
 ### 4. Set up your library
 
@@ -49,9 +52,10 @@ cp references.example.yaml references.yaml
 
 **Or from Terminal:**
 ```bash
-source .venv/bin/activate
-python add_reference.py
+.venv/bin/python add_reference.py
 ```
+
+Prefixing with `.venv/bin/python` (rather than activating first) is the convention throughout the docs — it means a script can never accidentally run against the wrong Python.
 
 ---
 
@@ -65,12 +69,13 @@ See **[INSTRUCTIONS.md](INSTRUCTIONS.md)** for the full guide, including how to 
 
 | File | Purpose |
 |---|---|
-| `Add Reference.command` | Double-click launcher (macOS) |
+| `Add Reference.command` | Double-click launcher (macOS) — bootstraps `.venv` if needed |
 | `add_reference.py` | Interactive wizard — add papers and update PDF |
 | `reference_engine.py` | Underlying fetch/save engine (DOI, PMID, deduplication) |
 | `search_references.py` | Search and filter your library from the terminal |
 | `export_pdf.py` | Generate the PDF |
 | `references.example.yaml` | Starter template — copy to `references.yaml` |
+| `requirements.txt` | Dependency list installed into `.venv` |
 | `INSTRUCTIONS.md` | Full day-to-day usage guide |
 
 ---
