@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
 Interactive wizard for adding papers to the PCCM reference library.
-Fetches metadata automatically, confirms the category with you before saving,
-then regenerates the PDF when done. Option 5 rebuilds the PDF on its own, for
-when you've edited references.yaml by hand.
+Fetches metadata automatically, confirms the category and tags with you before
+saving, then regenerates the PDF when done. Option 5 rebuilds the PDF on its
+own (for when you've edited references.yaml by hand) and option 6 edits the
+tags on a paper that's already in the library.
 
 Usage (run from the project root, through the project's own .venv):
     .venv/bin/python add_reference.py
@@ -13,14 +14,16 @@ Or just double-click "Add Reference.command" in Finder, which does the same thin
 
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import yaml
 
 # Pull logic from reference_engine.py (the underlying fetch/save engine)
 sys.path.insert(0, str(Path(__file__).parent))
-from reference_engine import add_paper
+from reference_engine import add_paper, load_references, save_references
 from export_pdf import load_papers, export_pdf, DEFAULT_OUTPUT, SUPERCATEGORIES
+from search_references import matches_keyword
 
 
 def parse_url(url: str) -> tuple[str, str]:
@@ -134,6 +137,144 @@ def choose_category(meta: dict, suggested: str) -> str:
     return raw  # a new category name, typed free-hand
 
 
+# ── Tags ─────────────────────────────────────────────────────────────────────
+
+def existing_tags() -> list[str]:
+    """Every tag already used in the library, most-used first."""
+    counts = Counter()
+    try:
+        for paper in load_papers():
+            for tag in paper.get("tags") or []:
+                tag = str(tag).strip()
+                if tag:
+                    counts[tag] += 1
+    except (OSError, yaml.YAMLError):
+        return []
+    return [tag for tag, _ in counts.most_common()]
+
+
+def print_tag_list(tags: list[str]) -> None:
+    """Print all known tags alphabetically, in columns."""
+    if not tags:
+        print("  (no tags in the library yet)")
+        return
+    ordered = sorted(tags, key=str.lower)
+    width = max(len(t) for t in ordered) + 3
+    per_row = max(1, 76 // width)
+    print()
+    for i in range(0, len(ordered), per_row):
+        print("    " + "".join(t.ljust(width) for t in ordered[i:i + per_row]).rstrip())
+    print()
+
+
+def apply_tag_edits(current: list[str], raw: str, known: list[str]) -> list[str]:
+    """
+    Apply a comma-separated tag string to the current tags.
+    A leading '-' removes a tag; anything else adds one, reusing the casing of a
+    tag already in the library so "ecmo" doesn't become a second version of "ECMO".
+    """
+    lookup = {t.lower(): t for t in known}
+    tags = list(current)
+
+    for item in (piece.strip() for piece in raw.split(",")):
+        if not item:
+            continue
+        if item.startswith("-"):
+            drop = item[1:].strip().lower()
+            tags = [t for t in tags if t.lower() != drop]
+        else:
+            item = lookup.get(item.lower(), item)
+            if item.lower() not in [t.lower() for t in tags]:
+                tags.append(item)
+
+    return tags
+
+
+def prompt_tags(current: list[str] | None = None, prompt: str = "  Tags: ") -> list[str]:
+    """Prompt for tags and return the resulting list. Enter leaves them unchanged."""
+    current = list(current or [])
+    known = existing_tags()
+
+    if known:
+        print(f"  Existing tags include: {', '.join(known[:8])}"
+              f"   ('?' lists all {len(known)})")
+
+    while True:
+        raw = input(prompt).strip()
+        if raw == "?":
+            print_tag_list(known)
+            continue
+        break
+
+    if not raw:
+        return current
+    return apply_tag_edits(current, raw, known)
+
+
+def choose_tags(meta: dict) -> list[str]:
+    """Add-time tag prompt, used as add_paper()'s tag_chooser hook."""
+    print("\n  Tags catch what the title doesn't say — trial acronyms (ROSE), topics, 'landmark'.")
+    return prompt_tags([], prompt="  Tags (comma-separated, Enter to skip): ")
+
+
+def edit_tags() -> bool:
+    """
+    Find a paper already in the library and edit its tags.
+    Returns True if references.yaml was changed.
+    """
+    query = input("  Search by title, author, journal, tag, or DOI: ").strip()
+    if not query:
+        return False
+
+    try:
+        data = load_references()
+    except yaml.YAMLError as e:
+        print(f"  ✗  references.yaml isn't valid YAML — fix it, then try again:\n     {e}")
+        return False
+    except OSError as e:
+        print(f"  ✗  Couldn't read references.yaml: {e}")
+        return False
+
+    hits = [
+        p for p in data["papers"]
+        if matches_keyword(p, query) or query.lower() in (p.get("doi") or "").lower()
+    ]
+    if not hits:
+        print(f"  ✗  Nothing matched “{query}”.")
+        return False
+
+    shown = hits[:15]
+    print()
+    for n, paper in enumerate(shown, 1):
+        tags = ", ".join(paper.get("tags") or []) or "—"
+        print(f"  {n:>3}  {paper.get('title', '')[:66]}  ({paper.get('year') or '?'})")
+        print(f"       tags: {tags}")
+    if len(hits) > len(shown):
+        print(f"\n  ({len(hits) - len(shown)} more matches — narrow the search to see them.)")
+
+    raw = input("\n  Which paper? (number, Enter to cancel): ").strip()
+    if not raw:
+        return False
+    if not raw.isdigit() or not 1 <= int(raw) <= len(shown):
+        print("  ✗  Not one of the listed numbers.")
+        return False
+
+    paper = shown[int(raw) - 1]
+    current = list(paper.get("tags") or [])
+    print(f"\n  {paper.get('title', '')[:80]}")
+    print(f"  Current tags: {', '.join(current) or '—'}")
+
+    updated = prompt_tags(current, prompt="  Tags to add (-tag removes one, Enter to cancel): ")
+    if updated == current:
+        print("  No change.")
+        return False
+
+    paper["tags"] = updated
+    save_references(data)
+    print(f"  ✓  Tags now: {', '.join(updated) or '—'}")
+    return True
+
+
 def regenerate_pdf() -> bool:
     """Rebuild the PDF from whatever is currently in references.yaml."""
     try:
@@ -187,7 +328,7 @@ def prompt_and_add(choice: str) -> bool:
         return False
 
     try:
-        return add_paper(identifier, category_chooser=choose_category)
+        return add_paper(identifier, category_chooser=choose_category, tag_chooser=choose_tags)
     except Exception as e:
         print(f"  ✗  {e}")
         return False
@@ -233,8 +374,9 @@ def main():
         print("    4  Batch import from file")
         print()
         print("    5  Regenerate PDF only  (after editing references.yaml by hand)")
+        print("    6  Add tags to a paper already in the library")
         if pending:
-            print(f"    q  Done  → update PDF  ({pending} paper{'s' if pending != 1 else ''} added)")
+            print(f"    q  Done  → update PDF  ({pending} change{'s' if pending != 1 else ''} pending)")
         else:
             print("    q  Quit")
 
@@ -266,11 +408,15 @@ def main():
                 pending = 0  # the PDF now matches the file on disk
                 rebuilt = True
 
+        elif choice == "6":
+            if edit_tags():
+                pending += 1
+
         else:
-            print("  Please enter 1, 2, 3, 4, 5, or q.")
+            print("  Please enter 1, 2, 3, 4, 5, 6, or q.")
 
     if pending:
-        print(f"\nRegenerating PDF with {pending} new paper{'s' if pending != 1 else ''}...")
+        print(f"\nRegenerating PDF with {pending} change{'s' if pending != 1 else ''}...")
         regenerate_pdf()
         print()
     elif rebuilt:

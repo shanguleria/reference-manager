@@ -32,6 +32,7 @@ A YAML-based system for organizing and searching your pulmonary and critical car
        4  Batch import from file
 
        5  Regenerate PDF only  (after editing references.yaml by hand)
+       6  Add tags to a paper already in the library
        q  Quit
    ```
    Press `1`, `2`, or `3`, then paste the identifier when prompted. Use `4` to import many papers at once from a text file. You can add as many papers as you want before quitting.
@@ -46,11 +47,19 @@ A YAML-based system for organizing and searching your pulmonary and critical car
    ```
    Press Enter to accept. Press `c` to get a numbered list of every category, grouped the way the PDF is grouped — type a number to pick one, or type a name that isn't on the list to create a new category. See [Choosing the category](#choosing-the-category) below.
 
-6. **Press `q` to finish** — the PDF is regenerated automatically.
+6. **Add tags** — then you're asked for tags:
+   ```
+     Tags catch what the title doesn't say — trial acronyms (ROSE), topics, 'landmark'.
+     Existing tags include: guidelines, landmark, review, ILD, AI, ...   ('?' lists all 105)
+     Tags (comma-separated, Enter to skip):
+   ```
+   Type `ROSE, landmark` and press Enter, or just press Enter to skip. See [Tags](#tags) below.
 
-7. **Edit your summary** (optional) — open `references.yaml` in any text editor, find the new paper(s) at the bottom, and fill in the `summary:` and `tags:` fields.
+7. **Press `q` to finish** — the PDF is regenerated automatically.
 
-That's it — steps 3–7 are the only ones you repeat each time. Step 2 is once per terminal session.
+8. **Edit your summary** (optional) — open `references.yaml` in any text editor, find the new paper(s) at the bottom, and fill in the `summary:` field.
+
+That's it — steps 3–8 are the only ones you repeat each time. Step 2 is once per terminal session.
 
 ### Choosing the category
 
@@ -68,7 +77,48 @@ At the `Enter to accept, or 'c' to change:` prompt:
 
 The list is built from the PDF's own groupings (`SUPERCATEGORIES` in `export_pdf.py`) plus any category already used in `references.yaml`, so anything you've created before is always one number away.
 
-**Note:** batch import (option `4`) does *not* prompt — it would stop on every paper. Batch-imported papers get the auto category, printed as each one is added, so you can fix any that look wrong in `references.yaml` afterwards and then regenerate with option `5`.
+---
+
+## Tags
+
+A trial is often known by a name that appears nowhere in its title — searching a PDF for "ROSE" will never find *Early Neuromuscular Blockade in the Acute Respiratory Distress Syndrome*. Tags fix that: they're printed under each paper in the PDF as `Tags: …`, so Cmd+F finds them, and `search_references.py --tag` filters on them.
+
+**When adding a paper**, you're prompted for tags right after the category. Comma-separated, Enter to skip.
+
+**For a paper already in the library**, use menu option `6`:
+
+```
+  Search by title, author, journal, tag, or DOI: neuromuscular blockade
+
+    1  ACURASYS - Neuromuscular Blockade in Early ARDS  (2010)
+       tags: landmark, paralytics
+    2  Early Neuromuscular Blockade in the Acute Respiratory Distress Syn  (2019)
+       tags: ARDS
+
+  Which paper? (number, Enter to cancel): 2
+  Current tags: ARDS
+  Tags to add (-tag removes one, Enter to cancel): ROSE, landmark
+  ✓  Tags now: ARDS, ROSE, landmark
+```
+
+At either tag prompt:
+
+| Input | Result |
+|---|---|
+| `ROSE, landmark` | Add these tags |
+| `-landmark` | Remove that tag |
+| `-old, new` | Remove and add in one go |
+| `?` | List every tag already in the library |
+| Enter | Leave tags as they are |
+
+Two conveniences worth knowing:
+
+- **Casing is reused.** Type `ecmo` when `ECMO` is already in the library and you get `ECMO` — you won't end up with two versions of the same tag.
+- **Duplicates are ignored**, case-insensitively, so re-adding a tag a paper already has is a no-op.
+
+Tag edits change `references.yaml` immediately; the PDF is rebuilt when you quit with `q`.
+
+**Note:** batch import (option `4`) prompts for neither category nor tags — it would stop on every paper. Batch-imported papers get the auto category and no tags, with the category printed as each one is added. Fix them afterwards with option `6` (tags) or by editing `references.yaml` (either), then rebuild with option `5`.
 
 > **Tip:** For option 3 (Link), you can paste a full PubMed URL (`https://pubmed.ncbi.nlm.nih.gov/31577153/`) or a journal page URL and the script will extract the PMID or DOI automatically. If it can't, it will tell you to use option 1 or 2 instead.
 
@@ -178,7 +228,7 @@ Open `references.yaml` in any text editor. Each paper looks like this:
 
 Common edits:
 - **summary**: Add or update your one-liner notes
-- **tags**: Add tags like `landmark`, `review`, `guidelines`, `board-review`
+- **tags**: Add tags like `landmark`, `review`, `guidelines`, `board-review` — or use menu option `6`, which handles casing and duplicates for you
 - **category**: Change the auto-assigned category if it's wrong
 
 After hand-editing, run the wizard and press **`5`** to rebuild the PDF — otherwise the PDF keeps showing the old text until the next time you add a paper.

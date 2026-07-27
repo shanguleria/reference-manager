@@ -210,15 +210,17 @@ def first_author_label(authors: list[str]) -> str:
 
 # ── Main ─────────────────────────────────────────────────────────────────────
 
-def add_paper(identifier: str, category_chooser=None) -> bool:
+def add_paper(identifier: str, category_chooser=None, tag_chooser=None) -> bool:
     """
     Fetch a paper and append it to references.yaml.
     Returns True if it was added, False if it was already in the library.
 
-    category_chooser, if given, is called as chooser(meta, suggested_category) and
-    returns the category to actually use — this is how the interactive wizard lets
-    you override the keyword classifier. Left as None (batch imports, direct CLI
-    use), the suggested category is accepted silently.
+    Two optional hooks let the interactive wizard fill in what the automated
+    fetch can't, without changing how batch imports and direct CLI use behave
+    (both leave them as None and prompt for nothing):
+
+      category_chooser(meta, suggested_category) -> category to use
+      tag_chooser(meta)                          -> list of tags
     """
     print(f"Fetching: {identifier} ...")
     meta = fetch_metadata(identifier)
@@ -233,6 +235,10 @@ def add_paper(identifier: str, category_chooser=None) -> bool:
     if category_chooser is not None:
         category = (category_chooser(meta, suggested) or suggested).strip() or suggested
 
+    tags = []
+    if tag_chooser is not None:
+        tags = list(tag_chooser(meta) or [])
+
     entry = {
         "title": meta["title"],
         "authors": first_author_label(meta["authors"]),
@@ -242,7 +248,7 @@ def add_paper(identifier: str, category_chooser=None) -> bool:
         "pmid": meta.get("pmid"),
         "category": category,
         "summary": "",  # fill in manually or with an LLM later
-        "tags": [],
+        "tags": tags,
     }
 
     data["papers"].append(entry)
@@ -250,6 +256,8 @@ def add_paper(identifier: str, category_chooser=None) -> bool:
     print(f"  ✓  Added: {meta['title'][:80]}")
     label = "auto" if category == suggested else f"changed from {suggested}"
     print(f"     Category: {category}  ({label})")
+    if tags:
+        print(f"     Tags: {', '.join(tags)}")
     print(f"     → Edit 'summary' in references.yaml to add your one-liner.")
     return True
 
