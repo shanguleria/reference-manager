@@ -210,16 +210,28 @@ def first_author_label(authors: list[str]) -> str:
 
 # ── Main ─────────────────────────────────────────────────────────────────────
 
-def add_paper(identifier: str) -> None:
+def add_paper(identifier: str, category_chooser=None) -> bool:
+    """
+    Fetch a paper and append it to references.yaml.
+    Returns True if it was added, False if it was already in the library.
+
+    category_chooser, if given, is called as chooser(meta, suggested_category) and
+    returns the category to actually use — this is how the interactive wizard lets
+    you override the keyword classifier. Left as None (batch imports, direct CLI
+    use), the suggested category is accepted silently.
+    """
     print(f"Fetching: {identifier} ...")
     meta = fetch_metadata(identifier)
 
     data = load_references()
     if already_exists(data, meta["doi"], meta.get("pmid")):
         print(f"  ⏭  Already in library: {meta['title'][:80]}")
-        return
+        return False
 
-    category = guess_category(meta["title"], meta.get("abstract", ""))
+    suggested = guess_category(meta["title"], meta.get("abstract", ""))
+    category = suggested
+    if category_chooser is not None:
+        category = (category_chooser(meta, suggested) or suggested).strip() or suggested
 
     entry = {
         "title": meta["title"],
@@ -236,8 +248,10 @@ def add_paper(identifier: str) -> None:
     data["papers"].append(entry)
     save_references(data)
     print(f"  ✓  Added: {meta['title'][:80]}")
-    print(f"     Category (auto): {category}")
+    label = "auto" if category == suggested else f"changed from {suggested}"
+    print(f"     Category: {category}  ({label})")
     print(f"     → Edit 'summary' in references.yaml to add your one-liner.")
+    return True
 
 
 def main():

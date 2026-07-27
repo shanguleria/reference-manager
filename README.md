@@ -9,9 +9,10 @@ Built for pulmonary and critical care, but easily adapted to any specialty by ed
 ## What it does
 
 - **Add papers** by DOI, PMID, or URL — metadata fetched automatically from CrossRef and PubMed
+- **Confirm the category** before each paper is saved — the keyword classifier shows its guess and you accept it, pick another from a list, or type a new one
 - **Batch import** from a text file of DOIs/PMIDs
 - **Search and filter** by keyword, category, tag, or year
-- **Export to PDF** — title page, clickable table of contents, papers grouped by category
+- **Export to PDF** — title page, clickable table of contents, papers grouped by category; rebuild on demand after hand-editing the YAML
 
 ---
 

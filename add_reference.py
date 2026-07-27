@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
 Interactive wizard for adding papers to the PCCM reference library.
-Fetches metadata automatically, then regenerates the PDF when done.
+Fetches metadata automatically, confirms the category with you before saving,
+then regenerates the PDF when done. Option 5 rebuilds the PDF on its own, for
+when you've edited references.yaml by hand.
 
 Usage (run from the project root, through the project's own .venv):
     .venv/bin/python add_reference.py
@@ -13,10 +15,12 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 # Pull logic from reference_engine.py (the underlying fetch/save engine)
 sys.path.insert(0, str(Path(__file__).parent))
 from reference_engine import add_paper
-from export_pdf import load_papers, export_pdf, DEFAULT_OUTPUT
+from export_pdf import load_papers, export_pdf, DEFAULT_OUTPUT, SUPERCATEGORIES
 
 
 def parse_url(url: str) -> tuple[str, str]:
@@ -58,6 +62,99 @@ def clean_pmid(raw: str) -> str:
     return raw
 
 
+def category_groups() -> list[tuple[str, list[str]]]:
+    """
+    Categories to offer in the picker: the curated PDF groupings, plus any
+    category already used in references.yaml that isn't in them.
+    """
+    groups = [(name, list(cats)) for name, cats in SUPERCATEGORIES]
+    known = {cat for _, cats in groups for cat in cats}
+
+    try:
+        extra = sorted({
+            (p.get("category") or "").strip()
+            for p in load_papers()
+            if (p.get("category") or "").strip() not in known
+        } - {""})
+    except (OSError, yaml.YAMLError):
+        extra = []  # a broken YAML file is reported elsewhere; don't block the picker
+
+    if extra:
+        groups.append(("Already in your library", extra))
+    return groups
+
+
+def print_category_menu(groups: list[tuple[str, list[str]]]) -> list[str]:
+    """Print the numbered category picker in two columns. Returns the flat list."""
+    flat = [cat for _, cats in groups for cat in cats]
+    width = max(len(c) for c in flat) + 6
+    n = 0
+
+    for name, cats in groups:
+        print(f"\n    {name}")
+        for i in range(0, len(cats), 2):
+            row = ""
+            for cat in cats[i:i + 2]:
+                n += 1
+                row += f"{n:>4}  {cat}".ljust(width)
+            print(f"   {row.rstrip()}")
+
+    return flat
+
+
+def choose_category(meta: dict, suggested: str) -> str:
+    """
+    Show what the classifier picked and let the user override it.
+    Returns the category to use.
+    """
+    title = (meta.get("title") or "").strip()
+    print(f"\n  {title[:90]}")
+    if meta.get("journal") or meta.get("year"):
+        print(f"  {meta.get('journal', '')} {meta.get('year') or ''}".rstrip())
+
+    print(f"\n  Category (auto): {suggested}")
+    answer = input("  Enter to accept, or 'c' to change: ").strip().lower()
+    if answer not in ("c", "change"):
+        return suggested
+
+    groups = category_groups()
+    flat = print_category_menu(groups)
+
+    raw = input(f"\n  Number, or type a new category name (Enter keeps {suggested}): ").strip()
+    if not raw:
+        return suggested
+
+    if raw.isdigit():
+        index = int(raw)
+        if 1 <= index <= len(flat):
+            return flat[index - 1]
+        print(f"  ✗  {index} isn't on the list — keeping {suggested}.")
+        return suggested
+
+    return raw  # a new category name, typed free-hand
+
+
+def regenerate_pdf() -> bool:
+    """Rebuild the PDF from whatever is currently in references.yaml."""
+    try:
+        papers = load_papers()
+    except yaml.YAMLError as e:
+        print("  ✗  references.yaml isn't valid YAML — fix it, then try again:")
+        print(f"     {e}")
+        return False
+    except OSError as e:
+        print(f"  ✗  Couldn't read references.yaml: {e}")
+        return False
+
+    if not papers:
+        print("  ✗  No papers found in references.yaml — nothing to export.")
+        return False
+
+    export_pdf(papers, DEFAULT_OUTPUT)
+    print(f"  ✓  {len(papers)} papers → {DEFAULT_OUTPUT}")
+    return True
+
+
 def prompt_and_add(choice: str) -> bool:
     """Prompt for the identifier, add the paper. Returns True if added."""
     if choice == "1":
@@ -90,8 +187,7 @@ def prompt_and_add(choice: str) -> bool:
         return False
 
     try:
-        add_paper(identifier)
-        return True
+        return add_paper(identifier, category_chooser=choose_category)
     except Exception as e:
         print(f"  ✗  {e}")
         return False
@@ -111,8 +207,8 @@ def batch_import(file_path: str) -> int:
         if not line or line.startswith("#"):
             continue
         try:
-            add_paper(line)
-            added += 1
+            if add_paper(line):
+                added += 1
         except Exception as e:
             print(f"  ✗  Error for {line}: {e}")
     return added
@@ -124,7 +220,9 @@ def main():
     print("│   PCCM Reference Library                 │")
     print("└──────────────────────────────────────────┘")
 
-    added = 0
+    added = 0        # papers added this session
+    pending = 0      # papers added since the PDF was last written
+    rebuilt = False  # whether the PDF was rebuilt at any point this session
 
     while True:
         print()
@@ -133,8 +231,10 @@ def main():
         print("    2  PMID")
         print("    3  Link  (PubMed or journal URL)")
         print("    4  Batch import from file")
-        if added:
-            print(f"    q  Done  → update PDF  ({added} paper{'s' if added != 1 else ''} added)")
+        print()
+        print("    5  Regenerate PDF only  (after editing references.yaml by hand)")
+        if pending:
+            print(f"    q  Done  → update PDF  ({pending} paper{'s' if pending != 1 else ''} added)")
         else:
             print("    q  Quit")
 
@@ -147,6 +247,7 @@ def main():
         if choice in ("1", "2", "3"):
             if prompt_and_add(choice):
                 added += 1
+                pending += 1
 
         elif choice == "4":
             print("  Create a text file with one DOI or PMID per line.")
@@ -155,17 +256,25 @@ def main():
             if file_path:
                 n = batch_import(file_path)
                 added += n
+                pending += n
                 if n:
                     print(f"  ✓  Batch complete: {n} paper{'s' if n != 1 else ''} added.")
 
-        else:
-            print("  Please enter 1, 2, 3, 4, or q.")
+        elif choice == "5":
+            print("  Regenerating PDF from references.yaml ...")
+            if regenerate_pdf():
+                pending = 0  # the PDF now matches the file on disk
+                rebuilt = True
 
-    if added:
-        print(f"\nRegenerating PDF with {added} new paper{'s' if added != 1 else ''}...")
-        papers = load_papers()
-        export_pdf(papers, DEFAULT_OUTPUT)
-        print(f"  ✓  Saved: {DEFAULT_OUTPUT}\n")
+        else:
+            print("  Please enter 1, 2, 3, 4, 5, or q.")
+
+    if pending:
+        print(f"\nRegenerating PDF with {pending} new paper{'s' if pending != 1 else ''}...")
+        regenerate_pdf()
+        print()
+    elif rebuilt:
+        print(f"\nPDF is up to date{f' ({added} added this session)' if added else ''}.\n")
     else:
         print("\nNo changes made.\n")
 

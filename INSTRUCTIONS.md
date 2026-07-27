@@ -30,15 +30,45 @@ A YAML-based system for organizing and searching your pulmonary and critical car
        2  PMID
        3  Link  (PubMed or journal URL)
        4  Batch import from file
+
+       5  Regenerate PDF only  (after editing references.yaml by hand)
        q  Quit
    ```
    Press `1`, `2`, or `3`, then paste the identifier when prompted. Use `4` to import many papers at once from a text file. You can add as many papers as you want before quitting.
 
-5. **Press `q` to finish** — the PDF is regenerated automatically.
+5. **Confirm the category** — after the metadata is fetched, you'll see the paper and where the classifier wants to file it:
+   ```
+     Fluid Management in Acute Kidney Injury
+     NEJM 2021
 
-6. **Edit your summary** (optional) — open `references.yaml` in any text editor, find the new paper(s) at the bottom, and fill in the `summary:` and `tags:` fields.
+     Category (auto): Critical Care General
+     Enter to accept, or 'c' to change:
+   ```
+   Press Enter to accept. Press `c` to get a numbered list of every category, grouped the way the PDF is grouped — type a number to pick one, or type a name that isn't on the list to create a new category. See [Choosing the category](#choosing-the-category) below.
 
-That's it — steps 3–6 are the only ones you repeat each time. Step 2 is once per terminal session.
+6. **Press `q` to finish** — the PDF is regenerated automatically.
+
+7. **Edit your summary** (optional) — open `references.yaml` in any text editor, find the new paper(s) at the bottom, and fill in the `summary:` and `tags:` fields.
+
+That's it — steps 3–7 are the only ones you repeat each time. Step 2 is once per terminal session.
+
+### Choosing the category
+
+The classifier is keyword-based (it matches the title and abstract against `CATEGORY_KEYWORDS` in `reference_engine.py`), so it gets things wrong — it stops at the first rule that matches, and a paper that mentions "critically ill" in the abstract can land in Critical Care General when it really belongs somewhere specific. That's why it shows you its guess before saving rather than after.
+
+At the `Enter to accept, or 'c' to change:` prompt:
+
+| Input | Result |
+|---|---|
+| Enter | Accept the suggested category |
+| `c` | Show the full numbered list, then pick |
+| a number | File it under that category |
+| a name not on the list | Create a new category with that name |
+| Enter (at the list) | Back out and keep the suggestion |
+
+The list is built from the PDF's own groupings (`SUPERCATEGORIES` in `export_pdf.py`) plus any category already used in `references.yaml`, so anything you've created before is always one number away.
+
+**Note:** batch import (option `4`) does *not* prompt — it would stop on every paper. Batch-imported papers get the auto category, printed as each one is added, so you can fix any that look wrong in `references.yaml` afterwards and then regenerate with option `5`.
 
 > **Tip:** For option 3 (Link), you can paste a full PubMed URL (`https://pubmed.ncbi.nlm.nih.gov/31577153/`) or a journal page URL and the script will extract the PMID or DOI automatically. If it can't, it will tell you to use option 1 or 2 instead.
 
@@ -115,7 +145,11 @@ Then either:
 
 ## Exporting to PDF
 
-The PDF is regenerated automatically when you quit `add_reference.py`. To regenerate it manually, or to export a filtered subset:
+The PDF is regenerated automatically when you quit `add_reference.py`.
+
+**If you edited `references.yaml` by hand** (fixed a category, wrote a summary, added tags), run the wizard and press **`5`** — it rebuilds the PDF from the current file without adding anything. If your edit broke the YAML, it tells you which line is wrong instead of failing with a traceback, and leaves the existing PDF alone.
+
+To regenerate from the terminal instead, or to export a filtered subset:
 
 ```bash
 .venv/bin/python export_pdf.py                              # full library
@@ -147,25 +181,20 @@ Common edits:
 - **tags**: Add tags like `landmark`, `review`, `guidelines`, `board-review`
 - **category**: Change the auto-assigned category if it's wrong
 
+After hand-editing, run the wizard and press **`5`** to rebuild the PDF — otherwise the PDF keeps showing the old text until the next time you add a paper.
+
 ### Current categories
 
-| Category | Description |
-|---|---|
-| ARDS | Acute respiratory distress syndrome |
-| Mechanical Ventilation | Vent mechanics, O2 delivery, weaning |
-| Sepsis | Sepsis, septic shock, resuscitation |
-| Pulmonary Hypertension | PAH, CTEPH |
-| ILD / Pulmonary Fibrosis | ILD, IPF, sarcoidosis, CTD-ILD |
-| Lung Cancer / Nodules | Nodules, cavities, screening |
-| VTE / PE | Pulmonary embolism, DVT |
-| Airway Disease / COPD / Asthma | COPD, asthma, bronchiectasis, CF |
-| Critical Care General | Fluids, transfusion, neuro, cardiac, GI, renal |
-| Procedures | Intubation, pleural procedures, bronchoscopy |
-| AI / Informatics | AI governance, models, LLMs |
-| Statistics | Causal inference, outcomes methodology |
-| Other | Transplant, sleep, neuromuscular, misc |
+These are the categories the PDF groups by, defined in `SUPERCATEGORIES` in `export_pdf.py`. The category picker (option `c` when adding a paper) shows this same list, in this same order.
 
-You can create new categories by simply typing a new name in the `category` field.
+| Section | Categories |
+|---|---|
+| **Critical Care** | ARDS · Mechanical Ventilation · Sepsis · Critical Care General · Cardiovascular · Neuro · Renal/Electrolytes · GI/Liver · Infectious Disease – Critical Care · Procedures |
+| **Pulmonary** | Pulmonary Hypertension · ILD / Pulmonary Fibrosis · Airway Disease / COPD / Asthma · Lung Cancer / Nodules · Non-ILD Parenchymal Lung Disease · VTE / PE · Infectious Disease – Pulmonary · PFTs and CPET · Sleep and Neuromuscular · Transplant |
+| **Stats & AI** | AI / Informatics · Statistics |
+| **Other** | Other |
+
+You can create new categories at any time — type the name at the picker instead of a number, or type it into the `category` field in `references.yaml`. A category that isn't listed in `SUPERCATEGORIES` still works; it just appears under "Other" in the PDF until you add it there.
 
 ---
 
