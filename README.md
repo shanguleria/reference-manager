@@ -35,12 +35,14 @@ cd YOUR-REPO-NAME
 Each copy of this project gets its own `.venv`, and every script runs through it.
 
 ```bash
-python3 -m venv .venv
+python3 -m venv --prompt articles-refs .venv
 .venv/bin/python -m pip install -r requirements.txt          # macOS / Linux
 # .venv\Scripts\python -m pip install -r requirements.txt    # Windows
 ```
 
 On macOS you can skip this step entirely — `Add Reference.command` creates `.venv` and installs the requirements on first run.
+
+The `--prompt articles-refs` stamp is how the launcher tells this project's environment from one another project has written over it; keep it if you create `.venv` by hand. Don't use `uv` here — it builds environments without pip, which the setup above relies on.
 
 ### 4. Set up your library
 

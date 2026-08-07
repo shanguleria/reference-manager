@@ -133,13 +133,25 @@ To recreate it by hand (e.g., on a new machine, or if it gets into a bad state):
 ```bash
 cd ~/Desktop/Articles/articles_claude
 rm -rf .venv
-python3 -m venv .venv
+python3 -m venv --prompt articles-refs .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
+
+Keep the `--prompt articles-refs` stamp — the launcher uses it to tell this project's environment apart from another one written over it (see the note below).
 
 `requirements.txt` is the single source of truth for dependencies (`pyyaml`, `requests`, `fpdf2`, `pymupdf`) — install from it rather than naming packages by hand, so nothing drifts.
 
 > **Symptom to watch for:** a `ModuleNotFoundError` (e.g. `No module named 'fpdf'`) means a script ran against some *other* Python instead of `.venv`. Re-run it with the `.venv/bin/python` prefix.
+
+> **`No module named pip`:** another project's environment has been written on top of this one's `.venv`. `uv` builds environments without pip, so the launcher's `pip install` step has nothing to run.
+>
+> `Add Reference.command` now detects and rebuilds a foreign `.venv` automatically, so double-clicking it is the fix. To confirm the diagnosis, check `.venv/pyvenv.cfg`: this project's environment is stamped `prompt = 'articles-refs'`, and a `uv = ...` line or a `prompt` naming another project means it isn't ours.
+>
+> **How it happens.** `uv` targets `$VIRTUAL_ENV` ahead of the project directory. If you `source .venv/bin/activate` in this folder and later run `uv pip install` (or `uv sync --active`) in a *different* project, uv installs that project into **this** `.venv`. Activating the result re-exports the bad `VIRTUAL_ENV`, so it recurs until the variable is cleared.
+>
+> **Avoiding it.** This project needs no activation and no uv — run scripts with the `.venv/bin/python` prefix, as everything above does.
+>
+> Double-clicking `Add Reference.command` is always safe: it clears `VIRTUAL_ENV` in its own process first, and a Finder launch doesn't inherit a terminal's environment anyway. There's no need to close Terminal beforehand, and a script can't clear the shell that started it — `deactivate` only works when sourced into your own session. The one case still worth care is running `uv` in *another* project from a terminal where you activated a venv by hand; `deactivate` (or a new window) first.
 
 ---
 
